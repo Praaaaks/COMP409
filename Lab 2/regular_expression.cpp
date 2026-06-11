@@ -30,23 +30,23 @@ class Regex {
                 return pos + 1;
             }
 
-            static int matchAtom(const std::string& p, size_t pPos, const std::string& s, size_t sPos) {
+            static int matchAtom(const std::string& p, size_t pPos, const std::string& s) {
                 if (pPos >= p.size()) return -1;
                 
                 if (p[pPos] == '(') {
                     size_t end = endOf(p, pPos);
                     std::string inner = p.substr(pPos + 1, end - pPos - 2);
 
-                    for (size_t len = 0; len <= s.size() - sPos; len++) {
-                        std::string chunk = s.substr(sPos, len);
+                    for (size_t len = 0; len <= s.size(); len++) {
+                        std::string chunk = s.substr(0, len);
                         if (matchHere(inner, chunk)) {
-                            return end;
+                            return (int)len;
                         }
                     }
                     return -1;
                 }
 
-                if (sPos < s.size() && matchSingle(p[pPos], s[sPos])) {
+                if (!s.empty() && matchSingle(p[pPos], s[0])) {
                     return 1;
                 }
                 return -1;
@@ -76,7 +76,7 @@ class Regex {
 
                     size_t sPos = 0;
                     while (sPos < s.size()) {
-                        int consumed = matchAtom(p, 0, s, sPos);
+                        int consumed = matchAtom(p, 0, s.substr(sPos));
                         if (consumed < 0) break;
                         sPos += consumed;
                         if (matchHere(rest, s.substr(sPos))) return true;
@@ -86,14 +86,14 @@ class Regex {
 
                 if (next == '+') {
                     std::string rest = p.substr(end + 1);
-                    int consumed = matchAtom(p, 0, s, 0);
+                    int consumed = matchAtom(p, 0, s.substr(0));
                     if (consumed < 0) return false;
 
                     size_t sPos = consumed;
                     if (matchHere(rest, s.substr(sPos))) return true;
                     
                     while (sPos < s.size()) {
-                        consumed = matchAtom(p, 0, s, sPos);
+                        consumed = matchAtom(p, 0, s.substr(sPos));
                         if (consumed < 0) break;
                         sPos += consumed;
                         if (matchHere(rest, s.substr(sPos))) return true;
@@ -103,13 +103,13 @@ class Regex {
 
                 if (next == '?') {
                     std::string rest = p.substr(end + 1);
-                    int consumed = matchAtom(p, 0, s, 0);
+                    int consumed = matchAtom(p, 0, s);
                     if (consumed >= 0 && matchHere(rest, s.substr(consumed))) return true;
                     return matchHere(rest, s);
                 }
 
                 {
-                    int consumed = matchAtom(p, 0, s, 0);
+                    int consumed = matchAtom(p, 0, s);
                     if (consumed < 0) return false;
                     return matchHere(p.substr(end), s.substr(consumed));
                 }
